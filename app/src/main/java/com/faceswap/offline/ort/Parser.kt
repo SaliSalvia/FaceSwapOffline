@@ -40,7 +40,7 @@ class Parser(private val session: OrtSession) {
         val out = session.run(
             mapOf(INPUT to OrtCore.tensor(longArrayOf(1, 3, SIZE.toLong(), SIZE.toLong()), blob)))
         try {
-            val t = out[0].get() as ai.onnxruntime.OnnxTensor
+            val t = out[0] as ai.onnxruntime.OnnxTensor
             val logits = t.floatBuffer // (1,19,512,512)
             val classes = IntArray(w * h)
             val faceMask = ByteArray(w * h)

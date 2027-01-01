@@ -27,7 +27,7 @@ class Swapper(private val session: OrtSession) {
                 SOURCE to OrtCore.tensor(longArrayOf(1, DIM.toLong()), latent),
             ))
         try {
-            val buf = (out[0].get() as ai.onnxruntime.OnnxTensor).floatBuffer
+            val buf = (out[0] as ai.onnxruntime.OnnxTensor).floatBuffer
             val res = FloatArray(3 * SIZE * SIZE)
             buf.get(res)
             return res

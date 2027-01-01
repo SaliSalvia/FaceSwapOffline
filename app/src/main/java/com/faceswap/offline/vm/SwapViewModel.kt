@@ -70,6 +70,8 @@ class SwapViewModel(app: Application) : AndroidViewModel(app) {
             packImportState.value = null
             try {
                 PackManager.import(getApplication(), uri)
+                // Write a setting so the settings flow re-emits with packInstalled = true.
+                repo.setEngine("quality")
                 packImportState.value = "ok"
             } catch (e: Exception) {
                 packImportState.value = "bad"

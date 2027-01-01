@@ -64,9 +64,9 @@ class Detector(private val session: OrtSession) {
             val bboxes = ArrayList<FloatArray>()
             val kpss = ArrayList<FloatArray>()
             for (idx in STRIDES.indices) {
-                val sT = out[idx].get() as ai.onnxruntime.OnnxTensor
-                val bT = out[idx + FMC].get() as ai.onnxruntime.OnnxTensor
-                val kT = out[idx + FMC * 2].get() as ai.onnxruntime.OnnxTensor
+                val sT = out[idx] as ai.onnxruntime.OnnxTensor
+                val bT = out[idx + FMC] as ai.onnxruntime.OnnxTensor
+                val kT = out[idx + FMC * 2] as ai.onnxruntime.OnnxTensor
                 val stride = STRIDES[idx]
                 val fw = DET_SIZE / stride; val fh = DET_SIZE / stride
                 val sArr = sT.floatBuffer

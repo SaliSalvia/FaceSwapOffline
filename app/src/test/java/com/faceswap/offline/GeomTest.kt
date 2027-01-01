@@ -45,9 +45,13 @@ class GeomTest {
     @Test
     fun template128IsArcPlus8() {
         val kps = floatArrayOf(68.2f, 88.1f, 129.7f, 89.4f, 97.6f, 122.2f, 78.3f, 152.6f, 119.1f, 151.9f)
-        val m = Geom.estimateNorm(kps, 128)
-        // aligned eyes must land at template rows: y ~ 51.7
-        val e1 = Geom.apply(m, kps[0], kps[1])
-        assertTrue(abs(e1[1] - 51.6963f) < 0.01f, "eye y misplaced: ${e1[1]}")
+        val m112 = Geom.estimateNorm(kps, 112)
+        val m128 = Geom.estimateNorm(kps, 128)
+        // The 128 template is the 112 template shifted +8 px in x (no rescale),
+        // so every aligned point of the 128 crop is the 112 point + (8, 0).
+        val e112 = Geom.apply(m112, kps[0], kps[1])
+        val e128 = Geom.apply(m128, kps[0], kps[1])
+        assertTrue(abs((e128[0] - e112[0]) - 8f) < 0.01f, "x shift is not 8 px: ${e128[0] - e112[0]}")
+        assertTrue(abs(e128[1] - e112[1]) < 0.01f, "y moved: ${e128[1] - e112[1]}")
     }
 }

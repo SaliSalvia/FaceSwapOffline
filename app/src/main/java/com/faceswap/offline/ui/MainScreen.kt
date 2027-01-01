@@ -127,7 +127,7 @@ fun MainScreen(
                 androidx.work.WorkInfo.State.SUCCEEDED -> {
                     val out = w.outputData.getString(SwapWorker.KEY_OUTPUT)
                     val idcos = w.outputData.getFloat(SwapWorker.KEY_IDCOS, -1f)
-                    val elapsed = w.outputData.getFloat(SwapWorker.KEY_ELAPSED, -1f) / 1000f
+                    val elapsed = w.outputData.getLong(SwapWorker.KEY_ELAPSED, -1L).toFloat() / 1000f
                     val lowId = w.outputData.getBoolean(SwapWorker.KEY_LOW_ID, false)
                     if (out != null) {
                         ResultCard(uri = out, idcos = idcos, elapsed = elapsed)

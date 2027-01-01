@@ -57,11 +57,12 @@ object PackManager {
                     }
                 }
             } else {
-                // bare onnx file
-                File(tmp, "inswapper_128_fp16.onnx").outputStream().use { os ->
-                    os.write(head, 0, n)
-                    context.contentResolver.openInputStream(uri)?.use { it.copyTo(os) }
-                }
+                // bare onnx file: copy the whole stream once (the 4-byte probe was only a peek)
+                context.contentResolver.openInputStream(uri)?.use { src ->
+                    File(tmp, "inswapper_128_fp16.onnx").outputStream().use { os ->
+                        src.copyTo(os)
+                    }
+                } ?: throw IllegalArgumentException("cannot reopen")
             }
         } ?: throw IllegalArgumentException("cannot open")
 

@@ -44,7 +44,8 @@ class SwapWorker(
             val pipeline = SwapPipeline(appContext, engine) { stage ->
                 if (stage != lastStage) {
                     lastStage = stage
-                    setProgress(workDataOf(
+                    // Non-suspend on purpose: the pipeline callback is not a coroutine.
+                    setProgressAsync(workDataOf(
                         KEY_PROGRESS_STAGE to (stageMessages[stage] ?: stage),
                         KEY_PROGRESS_PCT to stageIndex(stage),
                     ))

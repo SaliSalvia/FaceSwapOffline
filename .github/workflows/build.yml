@@ -75,9 +75,9 @@ jobs:
             echo "- Runner: $(uname -a)"
             echo
             echo '```'
-            tail -c 40000 prepare.log 2>/dev/null
+            tail -c 40000 prepare.log 2>/dev/null || echo "(prepare.log not found)"
             echo
-            tail -c 6000 download.log 2>/dev/null
+            tail -c 6000 download.log 2>/dev/null || echo "(download.log not found)"
             echo '```'
           } > issue_body.md
           gh issue create --repo "$GITHUB_REPOSITORY" \
@@ -118,7 +118,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Personal signing key decoded (alias: $KS_ALIAS)."
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -128,18 +128,53 @@ jobs:
           gradle-version: '8.7'
 
       - name: Install Android SDK pieces
+        shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1" > /dev/null
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK root: $SDK_ROOT"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(ls -1 "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1 || true)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found; installing Android command-line tools"
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q -o /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "sdkmanager: $SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          # Accept licenses (a broken pipe from `yes` is expected and harmless).
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "ndk;26.1.10909125" "cmake;3.22.1"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list_installed | grep -E "android-34|ndk;26|cmake;3.22"
 
       - name: Unit tests (geometry golden vectors)
-        run: gradle :app:testReleaseUnitTest --no-daemon 2>&1 | tee gradle_test.log
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:testReleaseUnitTest --no-daemon 2>&1 | tee gradle_test.log
 
       - name: Build debug APK (installable, debug-signed)
-        run: gradle :app:assembleDebug --no-daemon 2>&1 | tee gradle_debug.log
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon 2>&1 | tee gradle_debug.log
 
       - name: Build release APK (signed with the personal key)
-        run: gradle :app:assembleRelease --no-daemon 2>&1 | tee gradle_release.log
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee gradle_release.log
 
       - name: Collect APKs
         run: |
@@ -185,11 +220,11 @@ jobs:
             echo "- Runner: $(uname -a)"
             echo
             echo '```'
-            tail -c 20000 gradle_test.log 2>/dev/null
+            tail -c 20000 gradle_test.log 2>/dev/null || echo "(gradle_test.log not found)"
             echo
-            tail -c 20000 gradle_debug.log 2>/dev/null
+            tail -c 20000 gradle_debug.log 2>/dev/null || echo "(gradle_debug.log not found)"
             echo
-            tail -c 20000 gradle_release.log 2>/dev/null
+            tail -c 20000 gradle_release.log 2>/dev/null || echo "(gradle_release.log not found)"
             echo '```'
           } > issue_body.md
           gh issue create --repo "$GITHUB_REPOSITORY" \

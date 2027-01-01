@@ -19,7 +19,7 @@ class Recognizer(private val session: OrtSession, private val emap: FloatArray) 
         val out = session.run(
             mapOf(INPUT to OrtCore.tensor(longArrayOf(1, 3, 112, 112), aligned112Nchw)))
         try {
-            val buf = (out[0].get() as ai.onnxruntime.OnnxTensor).floatBuffer
+            val buf = (out[0] as ai.onnxruntime.OnnxTensor).floatBuffer
             val e = FloatArray(DIM)
             buf.get(e)
             var n = 0f

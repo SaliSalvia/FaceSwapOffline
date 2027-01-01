@@ -153,8 +153,11 @@ object Geom {
 
     private fun catmull(t: Float, i: Int): Float {
         val a = kotlin.math.abs(t - i)
-        return ((if (a < 1) 1.5f * a * a * a - 2.5f * a * a + 1f
-        else if (a < 2) -0.5f * a * a * a + 2.5f * a * a - 4f * a + 2f) )
+        return when {
+            a < 1f -> 1.5f * a * a * a - 2.5f * a * a + 1f
+            a < 2f -> -0.5f * a * a * a + 2.5f * a * a - 4f * a + 2f
+            else -> 0f
+        }
     }
 
     private fun lerp2(v00: Int, v01: Int, v10: Int, v11: Int, fx: Float, fy: Float): Int {

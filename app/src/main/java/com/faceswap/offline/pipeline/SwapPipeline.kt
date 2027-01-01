@@ -220,15 +220,15 @@ class SwapPipeline(
 
         val hard = ByteArray(rw * rh)
         for (i in 0 until rw * rh) {
-            val c = core[i] == 1 && nonfaceCls[i] == 0
-            val f = faceCls[i] == 1 && support[i] == 1
-            hard[i] = if ((c || f) && nonfaceDilated[i] == 0) 1 else 0
+            val c = core[i].toInt() == 1 && nonfaceCls[i].toInt() == 0
+            val f = faceCls[i].toInt() == 1 && support[i].toInt() == 1
+            hard[i] = if ((c || f) && nonfaceDilated[i].toInt() == 0) 1 else 0
         }
         val hardDilated = MaskOps.dilateBin(hard, rw, rh, kd)
         val supportDilated = MaskOps.dilateBin(support, rw, rh, kd)
         val maskFinal = ByteArray(rw * rh)
         for (i in 0 until rw * rh) {
-            maskFinal[i] = if (hardDilated[i] == 1 && supportDilated[i] == 1) 1 else 0
+            maskFinal[i] = if (hardDilated[i].toInt() == 1 && supportDilated[i].toInt() == 1) 1 else 0
         }
 
         // 6. C++ composite
