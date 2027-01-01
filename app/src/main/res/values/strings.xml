@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FaceSwap Offline</string>
+    <string name="target_photo">Target photo</string>
+    <string name="source_photo">Source face</string>
+    <string name="pick_target">Select target photo</string>
+    <string name="pick_source">Select source face photo</string>
+    <string name="swap">Swap faces</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="again">New swap</string>
+    <string name="processing">Processing…</string>
+    <string name="stage_decode">Decoding photo</string>
+    <string name="stage_detect">Detecting faces</string>
+    <string name="stage_embed">Reading source identity</string>
+    <string name="stage_swap">Swapping (neural network)</string>
+    <string name="stage_mask">Building face mask</string>
+    <string name="stage_composite">Blending and harmonizing</string>
+    <string name="stage_gate">Verifying identity</string>
+    <string name="stage_save">Saving result</string>
+    <string name="settings">Settings</string>
+    <string name="engine_quality">Quality pack (fp16)</string>
+    <string name="engine_fast">Built-in fast engine (int8)</string>
+    <string name="threads">CPU threads</string>
+    <string name="install_pack">Install quality pack</string>
+    <string name="pack_installed">Quality pack active</string>
+    <string name="pack_missing">No quality pack installed</string>
+    <string name="pack_import_hint">Pick the downloaded qualitypack.zip</string>
+    <string name="pack_bad_file">This file is not a valid quality pack</string>
+    <string name="pack_imported_ok">Quality pack installed</string>
+    <string name="no_face_target">No face found in the target photo</string>
+    <string name="no_face_source">No face found in the source photo</string>
+    <string name="low_identity">Identity check failed — try the quality pack or another source photo</string>
+    <string name="engine_noop">Engine output looks corrupted — switching engine</string>
+    <string name="models_missing">Model files are missing. Build the APK via GitHub Actions or run scripts/prepare_models.py.</string>
+    <string name="done">Done</string>
+    <string name="result_metrics">Identity similarity: %1$.2f · processing: %2$.1fs</string>
+    <string name="notif_channel">Face swap processing</string>
+    <string name="notif_running">Swapping faces…</string>
+    <string name="quality_note">For maximum realism, install the fp16 quality pack (see README).</string>
+</resources>

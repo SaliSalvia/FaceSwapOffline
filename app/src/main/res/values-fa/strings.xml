@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تبدیل چهره آفلاین</string>
+    <string name="target_photo">عکس هدف</string>
+    <string name="source_photo">چهره مبدا</string>
+    <string name="pick_target">انتخاب عکس هدف</string>
+    <string name="pick_source">انتخاب عکس چهره مبدا</string>
+    <string name="swap">تبدیل چهره</string>
+    <string name="cancel">لغو</string>
+    <string name="save">ذخیره</string>
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="again">تبدیل جدید</string>
+    <string name="processing">در حال پردازش…</string>
+    <string name="stage_decode">خواندن عکس</string>
+    <string name="stage_detect">تشخیص چهره‌ها</string>
+    <string name="stage_embed">استخراج هویت چهره مبدا</string>
+    <string name="stage_swap">تبدیل چهره (شبکه عصبی)</string>
+    <string name="stage_mask">ساخت ماسک چهره</string>
+    <string name="stage_composite">ترکیب و هماهنگ‌سازی رنگ و نور</string>
+    <string name="stage_gate">بررسی هویت خروجی</string>
+    <string name="stage_save">ذخیره نتیجه</string>
+    <string name="settings">تنظیمات</string>
+    <string name="engine_quality">پک کیفیتی (fp16)</string>
+    <string name="engine_fast">موتور سریع داخلی (int8)</string>
+    <string name="threads">تعداد رشته‌های پردازشی</string>
+    <string name="install_pack">نصب پک کیفیتی</string>
+    <string name="pack_installed">پک کیفیتی فعال است</string>
+    <string name="pack_missing">پک کیفیتی نصب نشده است</string>
+    <string name="pack_import_hint">فایل qualitypack.zip دانلودشده را انتخاب کنید</string>
+    <string name="pack_bad_file">این فایل یک پک کیفیتی معتبر نیست</string>
+    <string name="pack_imported_ok">پک کیفیتی نصب شد</string>
+    <string name="no_face_target">در عکس هدف چهره‌ای پیدا نشد</string>
+    <string name="no_face_source">در عکس مبدا چهره‌ای پیدا نشد</string>
+    <string name="low_identity">تشخیص هویت ضعیف بود — پک کیفیتی را نصب کنید یا عکس مبدا دیگری بدهید</string>
+    <string name="engine_noop">خروجی موتور خراب به نظر می‌رسد — تغییر موتور</string>
+    <string name="models_missing">فایل‌های مدل موجود نیستند. APK را با GitHub Actions بسازید یا scripts/prepare_models.py را اجرا کنید.</string>
+    <string name="done">تمام شد</string>
+    <string name="result_metrics">شباهت هویتی: %1$.2f · زمان پردازش: %2$.1f ثانیه</string>
+    <string name="notif_channel">پردازش تبدیل چهره</string>
+    <string name="notif_running">در حال تبدیل چهره…</string>
+    <string name="quality_note">برای بیشترین واقعی‌گرایی، پک کیفیتی fp16 را نصب کنید (راهنما در README).</string>
+</resources>

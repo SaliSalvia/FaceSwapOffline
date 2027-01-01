@@ -1,0 +1,248 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# NOTE: pinned to ubuntu-24.04 on purpose. `ubuntu-latest` moved to the
+# Ubuntu 26.04 image in late 2026 and broke this pipeline (the models job
+# died in the prepare step). Do not "upgrade" to ubuntu-latest blindly.
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install python deps
+        run: |
+          pip install -q "numpy==2.1.3" "onnx==1.24.0" "onnxruntime==1.32.0" "opencv-python-headless==4.13.0.90"
+
+      - name: Show runner environment
+        run: |
+          uname -a
+          grep PRETTY /etc/os-release
+          echo "cores: $(nproc)"
+          free -g | head -2
+
+      - name: Cache source models (re-verified by sha256 on every use)
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: src-models-v1-${{ hashFiles('scripts/download_models.py', 'scripts/prepare_models.py') }}
+          restore-keys: |
+            src-models-v1-
+
+      - name: Download source models (public releases)
+        run: python scripts/download_models.py --out models 2>&1 | tee download.log
+
+      - name: Prepare app models (emap + int8 quantization + numeric verification)
+        run: python scripts/prepare_models.py --models models --calib calibration --out app/src/main/assets/models 2>&1 | tee prepare.log
+
+      - name: Build quality pack (fp16)
+        run: python scripts/make_quality_pack.py --models models --out packs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-models
+          path: app/src/main/assets/models
+          retention-days: 5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quality-pack
+          path: packs/qualitypack.zip
+          retention-days: 5
+
+      - name: File diagnostic issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The **models** job of the build workflow failed. Log tail below."
+            echo
+            echo "- Run: $RUN_URL"
+            echo "- Runner: $(uname -a)"
+            echo
+            echo '```'
+            tail -c 40000 prepare.log 2>/dev/null
+            echo
+            tail -c 6000 download.log 2>/dev/null
+            echo '```'
+          } > issue_body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "CI auto-diagnosis: models job failed (run ${{ github.run_id }})" \
+            --body-file issue_body.md || true
+
+  apk:
+    needs: models
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-models
+          path: app/src/main/assets/models
+
+      - name: Decode personal signing key (from repo secrets)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "No signing secrets found -> release APK will be debug-signed as a fallback."
+            exit 0
+          fi
+          printf '%s' "$KS_B64" | base64 -d > "$HOME/release.p12"
+          {
+            echo "KS_FILE=$HOME/release.p12"
+            echo "KS_PASS=$KS_PASS"
+            echo "KS_ALIAS=$KS_ALIAS"
+            echo "KS_KEYPASS=$KS_KEYPASS"
+          } >> "$GITHUB_ENV"
+          echo "Personal signing key decoded (alias: $KS_ALIAS)."
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Install Android SDK pieces
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1" > /dev/null
+
+      - name: Unit tests (geometry golden vectors)
+        run: gradle :app:testReleaseUnitTest --no-daemon 2>&1 | tee gradle_test.log
+
+      - name: Build debug APK (installable, debug-signed)
+        run: gradle :app:assembleDebug --no-daemon 2>&1 | tee gradle_debug.log
+
+      - name: Build release APK (signed with the personal key)
+        run: gradle :app:assembleRelease --no-daemon 2>&1 | tee gradle_release.log
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
+          cp app/build/outputs/apk/release/app-release*.apk dist/app-release.apk
+          ls -la dist
+
+      - name: Verify APK signatures
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          if [ -n "$KS_FILE" ]; then
+            echo "== app-release.apk (personal key) =="
+            "$BT/apksigner" verify --print-certs dist/app-release.apk || exit 1
+          else
+            echo "app-release.apk: debug-signed fallback (no secrets configured)"
+          fi
+          echo "== app-debug.apk =="
+          "$BT/apksigner" verify --print-certs dist/app-debug.apk || exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug
+          path: dist/app-debug.apk
+          retention-days: 5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-release
+          path: dist/app-release.apk
+          retention-days: 5
+
+      - name: File diagnostic issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The **apk** job of the build workflow failed. Log tails below."
+            echo
+            echo "- Run: $RUN_URL"
+            echo "- Runner: $(uname -a)"
+            echo
+            echo '```'
+            tail -c 20000 gradle_test.log 2>/dev/null
+            echo
+            tail -c 20000 gradle_debug.log 2>/dev/null
+            echo
+            tail -c 20000 gradle_release.log 2>/dev/null
+            echo '```'
+          } > issue_body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "CI auto-diagnosis: apk job failed (run ${{ github.run_id }})" \
+            --body-file issue_body.md || true
+
+  release:
+    # Every green build of main publishes/updates the v1.0.2 release automatically.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-debug
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: quality-pack
+      - name: Publish release with APKs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.2
+          name: FaceSwapOffline v1.0.2
+          body: |
+            بیلد و ریلیز خودکار از شاخهٔ main.
+
+            - **app-release.apk** — امضاشده با کلید شخصی شما؛ قابل نصب روی Redmi Note 14 Pro 4G
+            - **app-debug.apk** — نسخهٔ دیباگ
+            - **qualitypack.zip** — پک کیفیت fp16 برای مسیر NCNN/Vulkan
+
+            نصب: `app-release.apk` را دانلود کنید و روی گوشی نصب کنید (نیاز به اجازهٔ «نصب برنامه‌های ناشناس»).
+          files: |
+            app-debug.apk
+            app-release.apk
+            qualitypack.zip
+      - name: File diagnostic issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The **release** job failed (APKs were built but not attached to the release)."
+            echo
+            echo "- Run: $RUN_URL"
+            echo "- Check the workflow permissions (contents: write)."
+          } > issue_body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "CI auto-diagnosis: release job failed (run ${{ github.run_id }})" \
+            --body-file issue_body.md || true

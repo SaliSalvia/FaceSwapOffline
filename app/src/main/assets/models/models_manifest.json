@@ -1,0 +1,26 @@
+{
+  "README.md": {
+    "bytes": 588,
+    "sha256": "aa7a2ac443c5bb425a049e8da8b6fc7fd9b375a050d6e0349e75722469e4bfaf"
+  },
+  "det_10g_int8.onnx": {
+    "bytes": 4385335,
+    "sha256": "25b810742f975dc90b2be0fada9dd427fbdfdc39071cadfb3aecb634ca112557"
+  },
+  "emap.raw": {
+    "bytes": 1048576,
+    "sha256": "370af5bf707dafdbea8a40448d697d9697610bd223ecf92887af9c9cc7055ac8"
+  },
+  "inswapper_128_int8.onnx": {
+    "bytes": 139008120,
+    "sha256": "0864f543668933890e7456c3857651cdc7f3c2c6ce3bd4ba5d4d529135ddbf6e"
+  },
+  "segformer_b0_int8.onnx": {
+    "bytes": 4923583,
+    "sha256": "a97bdacfbc17425153876b6704df26ad3033d6e2e193547662d025e6d54e2211"
+  },
+  "w600k_r50_int8.onnx": {
+    "bytes": 43975130,
+    "sha256": "126b415decee729352af14f57d34a4da1c72a422ced811bf315b1f583d29464b"
+  }
+}

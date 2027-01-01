@@ -1,0 +1,41 @@
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+
+# Models are NEVER committed (licenses + size).
+# CI downloads and prepares them at build time (see .github/workflows/build.yml).
+app/src/main/assets/models/*.onnx
+app/src/main/assets/models/*.raw
+models/
+# ...but keep the small placeholder docs inside the assets models dir:
+!app/src/main/assets/models/
+packs/
+*.onnx
+*.zip
+!gradle/wrapper/gradle-wrapper.jar
+
+# Signing — keys are NEVER committed; CI gets them from repo secrets.
+*.jks
+*.keystore
+*.p12
+*.b64
+keystore.properties
+
+# CI local logs
+prepare.log
+download.log
+gradle_*.log
+issue_body.md
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
